@@ -6,10 +6,6 @@
   <title>The Mnemosyne Trust</title>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;900&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
   <style>
-
-    /* ============================================================
-       GLOBAL RESET + VARIABLES
-    ============================================================ */
     *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 
     :root {
@@ -30,9 +26,44 @@
       overflow-x: hidden;
     }
 
-    /* ============================================================
-       BOOT / LOADING SCREEN
-    ============================================================ */
+    /* ── PARTICLE CANVAS ── */
+    #particle-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ── SOUND TOGGLE ── */
+    #sound-toggle {
+      position: fixed;
+      top: 1rem; right: 1rem;
+      z-index: 10000;
+      background: rgba(0,0,0,0.65);
+      border: 1px solid var(--gold-dim);
+      color: var(--gold-dim);
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.52rem;
+      letter-spacing: 0.25em;
+      padding: 0.45rem 0.9rem;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      transition: border-color 0.4s ease, color 0.4s ease, box-shadow 0.4s ease;
+    }
+    #sound-toggle:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+      box-shadow: 0 0 12px rgba(201,168,76,0.15);
+    }
+    #sound-toggle.on {
+      color: var(--gold);
+      border-color: var(--gold);
+      box-shadow: 0 0 10px rgba(201,168,76,0.2);
+    }
+
+    /* ══════════════════════════════════════════════════════════
+       BOOT SCREEN
+    ══════════════════════════════════════════════════════════ */
     #boot {
       position: fixed;
       inset: 0;
@@ -45,7 +76,6 @@
       gap: 2rem;
     }
 
-    /* Animated corner brackets that draw themselves */
     #boot-frame {
       position: relative;
       width: min(600px, 90vw);
@@ -63,36 +93,33 @@
       border-color: var(--gold);
       border-style: solid;
     }
-    #boot-frame::before  { top:-1px;    left:-1px;  border-width: 2px 0 0 2px; animation: draw-corner 0.4s ease 0.2s both; }
-    #boot-frame::after   { top:-1px;    right:-1px; border-width: 2px 2px 0 0; animation: draw-corner 0.4s ease 0.35s both; }
-    .boot-frame-b::before{ bottom:-1px; left:-1px;  border-width: 0 0 2px 2px; animation: draw-corner 0.4s ease 0.5s both; }
-    .boot-frame-b::after { bottom:-1px; right:-1px; border-width: 0 2px 2px 0; animation: draw-corner 0.4s ease 0.65s both; }
+    #boot-frame::before   { top:-1px;    left:-1px;  border-width: 2px 0 0 2px; animation: draw-corner 0.5s cubic-bezier(0.34,1.56,0.64,1) 0.2s  both; }
+    #boot-frame::after    { top:-1px;    right:-1px; border-width: 2px 2px 0 0; animation: draw-corner 0.5s cubic-bezier(0.34,1.56,0.64,1) 0.35s both; }
+    .boot-frame-b::before { bottom:-1px; left:-1px;  border-width: 0 0 2px 2px; animation: draw-corner 0.5s cubic-bezier(0.34,1.56,0.64,1) 0.5s  both; }
+    .boot-frame-b::after  { bottom:-1px; right:-1px; border-width: 0 2px 2px 0; animation: draw-corner 0.5s cubic-bezier(0.34,1.56,0.64,1) 0.65s both; }
 
     @keyframes draw-corner {
-      from { opacity: 0; transform: scale(0.4); }
-      to   { opacity: 1; transform: scale(1); }
+      from { opacity: 0; transform: scale(0.3); }
+      to   { opacity: 1; transform: scale(1);   }
     }
 
-    /* The terminal text area */
     #boot-output {
       font-size: clamp(0.6rem, 1.2vw, 0.78rem);
       line-height: 1.95;
       color: #b8901a;
       min-height: 14em;
+      max-height: 14em;
+      overflow: hidden;
       position: relative;
     }
-
-    /* Scanlines overlay */
     #boot-output::after {
       content: '';
       position: absolute;
       inset: 0;
       background: repeating-linear-gradient(
         0deg,
-        transparent 0px,
-        transparent 3px,
-        rgba(0,0,0,0.18) 3px,
-        rgba(0,0,0,0.18) 4px
+        transparent 0px, transparent 3px,
+        rgba(0,0,0,0.18) 3px, rgba(0,0,0,0.18) 4px
       );
       pointer-events: none;
     }
@@ -103,10 +130,8 @@
     .b-sys  { color: var(--gold-bright); }
     .b-dim  { color: #3a2e10; }
 
-    /* Progress bar */
     #boot-bar-wrap {
-      width: 100%;
-      height: 2px;
+      width: 100%; height: 2px;
       background: #1a1408;
       margin-top: 1.2rem;
       overflow: hidden;
@@ -115,11 +140,9 @@
       height: 100%;
       width: 0%;
       background: linear-gradient(90deg, var(--gold-dim), var(--gold-bright));
-      box-shadow: 0 0 8px var(--gold);
-      transition: width 0.25s ease;
+      box-shadow: 0 0 12px var(--gold), 0 0 24px rgba(201,168,76,0.25);
+      transition: width 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94);
     }
-
-    /* Bottom status row */
     #boot-status {
       display: flex;
       justify-content: space-between;
@@ -129,7 +152,6 @@
       margin-top: 0.5rem;
     }
 
-    /* Blinking cursor */
     .bcursor {
       display: inline-block;
       width: 7px; height: 0.85em;
@@ -139,21 +161,19 @@
     }
     @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
 
-    /* Fade-out transition */
-    #boot.hide {
-      animation: bootOut 0.9s ease forwards;
-    }
+    #boot.hide { animation: bootOut 1.3s cubic-bezier(0.4,0,0.2,1) forwards; }
     @keyframes bootOut {
-      0%   { opacity: 1; }
-      100% { opacity: 0; pointer-events: none; }
+      0%   { opacity: 1; filter: blur(0px) brightness(1);   }
+      40%  { opacity: 0.6; filter: blur(1px) brightness(1.3); }
+      100% { opacity: 0; filter: blur(10px) brightness(0.5); pointer-events: none; }
     }
 
-    /* ============================================================
+    /* ══════════════════════════════════════════════════════════
        MAIN PAGE
-    ============================================================ */
+    ══════════════════════════════════════════════════════════ */
     #main {
       opacity: 0;
-      transition: opacity 1.2s ease;
+      transition: opacity 2s cubic-bezier(0.4,0,0.2,1);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
@@ -162,107 +182,111 @@
       position: relative;
       padding: 4rem 2rem 6rem;
       gap: 0;
+      z-index: 1;
     }
-
     #main.show { opacity: 1; }
 
-    /* Subtle radial glow behind logo */
     #main::before {
       content: '';
       position: fixed;
       inset: 0;
       background: radial-gradient(
-        ellipse 55% 45% at 50% 42%,
-        rgba(201,168,76,0.055) 0%,
+        ellipse 65% 55% at 50% 42%,
+        rgba(201,168,76,0.07) 0%,
         transparent 70%
       );
       pointer-events: none;
+      z-index: -1;
     }
-
-    /* Fine grid */
     #main::after {
       content: '';
       position: fixed;
       inset: 0;
       background-image:
-        linear-gradient(rgba(201,168,76,0.03) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(201,168,76,0.03) 1px, transparent 1px);
+        linear-gradient(rgba(201,168,76,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(201,168,76,0.025) 1px, transparent 1px);
       background-size: 60px 60px;
       mask-image: radial-gradient(ellipse 70% 70% at 50% 40%, black 10%, transparent 80%);
       pointer-events: none;
+      z-index: -1;
     }
 
     /* ── LOGO ── */
     #logo-wrap {
       position: relative;
-      width: clamp(200px, 30vw, 360px);
-      margin-bottom: 2.8rem;
+      width: clamp(220px, 34vw, 420px);
+      margin-bottom: 1.6rem;
+      will-change: transform;
     }
-
     #logo-wrap img {
       width: 100%;
       display: block;
       filter:
-        drop-shadow(0 0 28px rgba(201,168,76,0.4))
-        drop-shadow(0 0 70px rgba(201,168,76,0.12));
-      animation: float 7s ease-in-out infinite;
+        drop-shadow(0 0 28px rgba(201,168,76,0.5))
+        drop-shadow(0 0 70px rgba(201,168,76,0.18))
+        drop-shadow(0 0 140px rgba(201,168,76,0.06));
+      animation: float 9s ease-in-out infinite;
+      will-change: transform;
     }
 
-    /* Slow orbit ring */
+    /* Two orbit rings */
     .orbit {
       position: absolute;
-      inset: -18px;
       border-radius: 50%;
-      border: 1px solid rgba(201,168,76,0.12);
+      border: 1px solid rgba(201,168,76,0.10);
+      will-change: transform;
+    }
+    .orbit:nth-child(1) {
+      inset: -20px;
       animation: orbit 22s linear infinite;
+    }
+    .orbit:nth-child(2) {
+      inset: -46px;
+      border-color: rgba(201,168,76,0.045);
+      animation: orbit 40s linear infinite reverse;
     }
     .orbit::before {
       content: '';
       position: absolute;
-      top: -3px; left: 50%; transform: translateX(-50%);
+      top: -3px; left: 50%;
+      transform: translateX(-50%);
       width: 5px; height: 5px;
       border-radius: 50%;
       background: var(--gold);
-      box-shadow: 0 0 8px var(--gold), 0 0 16px var(--gold-dim);
+      box-shadow: 0 0 10px var(--gold), 0 0 22px rgba(201,168,76,0.4);
+    }
+    .orbit:nth-child(2)::before {
+      width: 3px; height: 3px;
+      top: auto; bottom: -2px; left: 28%;
+      background: var(--gold-dim);
+      box-shadow: 0 0 6px var(--gold-dim);
     }
 
     @keyframes float {
-      0%,100% { transform: translateY(0); }
-      50%      { transform: translateY(-9px); }
+      0%   { transform: translateY(0px)   rotate(0deg);   }
+      20%  { transform: translateY(-5px)  rotate(0.2deg); }
+      50%  { transform: translateY(-12px) rotate(0deg);   }
+      80%  { transform: translateY(-5px)  rotate(-0.2deg);}
+      100% { transform: translateY(0px)   rotate(0deg);   }
     }
     @keyframes orbit { to { transform: rotate(360deg); } }
 
-    /* ── TITLE ── */
+    /* ── TITLE BLOCK — only subtitle; name lives in the logo image ── */
     #title-block {
       text-align: center;
-      margin-bottom: 3.5rem;
+      margin-bottom: 3rem;
     }
-
-    #title-main {
-      font-family: 'Cinzel', serif;
-      font-size: clamp(1.5rem, 4vw, 3.2rem);
-      font-weight: 900;
-      color: var(--gold-bright);
-      letter-spacing: 0.18em;
-      line-height: 1.1;
-      text-shadow: 0 0 40px rgba(240,208,96,0.25);
-    }
-
     #title-sub {
       font-family: 'Share Tech Mono', monospace;
-      font-size: clamp(0.55rem, 1.2vw, 0.72rem);
-      letter-spacing: 0.55em;
+      font-size: clamp(0.52rem, 1.1vw, 0.7rem);
+      letter-spacing: 0.6em;
       color: var(--gold-dim);
-      margin-top: 0.6rem;
     }
-
-    /* thin gold line */
     .divider {
-      width: 160px;
-      height: 1px;
+      width: 160px; height: 1px;
       background: linear-gradient(90deg, transparent, var(--gold), transparent);
-      margin: 1.4rem auto;
-      opacity: 0.5;
+      margin: 1.2rem auto;
+      opacity: 0.45;
     }
 
     /* ── DIALOGUE BOX ── */
@@ -270,8 +294,6 @@
       width: min(640px, 92vw);
       position: relative;
     }
-
-    /* Corner brackets on dialogue box */
     #dialogue-wrap::before,
     #dialogue-wrap::after,
     #dialogue-wrap .dw-b::before,
@@ -281,21 +303,27 @@
       width: 14px; height: 14px;
       border-color: var(--gold-dim);
       border-style: solid;
+      transition: border-color 0.6s ease;
     }
-    #dialogue-wrap::before  { top:-1px;    left:-1px;  border-width: 1px 0 0 1px; }
-    #dialogue-wrap::after   { top:-1px;    right:-1px; border-width: 1px 1px 0 0; }
-    #dialogue-wrap .dw-b::before { bottom:-1px; left:-1px;  border-width: 0 0 1px 1px; }
-    #dialogue-wrap .dw-b::after  { bottom:-1px; right:-1px; border-width: 0 1px 1px 0; }
+    #dialogue-wrap::before        { top:-1px;    left:-1px;  border-width: 1px 0 0 1px; }
+    #dialogue-wrap::after         { top:-1px;    right:-1px; border-width: 1px 1px 0 0; }
+    #dialogue-wrap .dw-b::before  { bottom:-1px; left:-1px;  border-width: 0 0 1px 1px; }
+    #dialogue-wrap .dw-b::after   { bottom:-1px; right:-1px; border-width: 0 1px 1px 0; }
 
     #dialogue-box {
-      background: rgba(7,6,4,0.85);
+      background: rgba(7,6,4,0.90);
       border: 1px solid rgba(90,66,16,0.5);
       padding: 1.8rem 2.2rem;
-      backdrop-filter: blur(4px);
+      backdrop-filter: blur(10px);
       cursor: pointer;
       user-select: none;
       min-height: 7em;
       position: relative;
+      transition: border-color 0.5s ease, box-shadow 0.5s ease;
+    }
+    #dialogue-box:hover {
+      border-color: rgba(120,90,24,0.75);
+      box-shadow: 0 0 24px rgba(201,168,76,0.06);
     }
 
     #speaker {
@@ -307,13 +335,9 @@
       display: flex;
       align-items: center;
       gap: 0.6rem;
+      transition: opacity 0.35s ease;
     }
-
-    #speaker::before {
-      content: '▶';
-      font-size: 0.55rem;
-      color: var(--gold-dim);
-    }
+    #speaker::before { content: '▶'; font-size: 0.55rem; color: var(--gold-dim); }
 
     #dialogue-text {
       font-family: 'Share Tech Mono', monospace;
@@ -321,8 +345,8 @@
       line-height: 1.9;
       color: var(--text);
       min-height: 4em;
+      transition: opacity 0.25s ease;
     }
-
     #dialogue-text .tcursor {
       display: inline-block;
       width: 6px; height: 0.8em;
@@ -332,41 +356,44 @@
       margin-left: 2px;
     }
 
-    /* "tap to continue" hint */
     #continue-hint {
       position: absolute;
       bottom: 0.9rem; right: 1.2rem;
-      font-size: 0.55rem;
-      letter-spacing: 0.3em;
+      font-size: 0.52rem;
+      letter-spacing: 0.32em;
       color: var(--gold-dim);
       opacity: 0;
-      animation: pulse-hint 1.5s ease-in-out infinite;
-      transition: opacity 0.4s;
+      transition: opacity 0.7s cubic-bezier(0.4,0,0.2,1);
     }
-    #continue-hint.show { opacity: 1; }
-    @keyframes pulse-hint { 0%,100%{opacity:0.4} 50%{opacity:1} }
+    #continue-hint.show {
+      opacity: 1;
+      animation: pulse-hint 1.9s ease-in-out infinite;
+    }
+    @keyframes pulse-hint { 0%,100%{opacity:0.3} 50%{opacity:1} }
 
-    /* Progress dots */
     #dialogue-dots {
       display: flex;
       justify-content: center;
       gap: 0.5rem;
       margin-top: 1rem;
     }
-
     .dot {
       width: 5px; height: 5px;
       border-radius: 50%;
       border: 1px solid var(--gold-dim);
-      transition: background 0.3s, border-color 0.3s;
+      transition:
+        background 0.55s cubic-bezier(0.4,0,0.2,1),
+        border-color 0.55s cubic-bezier(0.4,0,0.2,1),
+        box-shadow 0.55s cubic-bezier(0.4,0,0.2,1),
+        transform 0.35s cubic-bezier(0.34,1.56,0.64,1);
     }
     .dot.active {
       background: var(--gold);
       border-color: var(--gold);
-      box-shadow: 0 0 6px var(--gold);
+      box-shadow: 0 0 8px var(--gold), 0 0 18px rgba(201,168,76,0.3);
+      transform: scale(1.35);
     }
 
-    /* End card — shown after last dialogue */
     #end-card {
       display: none;
       flex-direction: column;
@@ -374,8 +401,12 @@
       gap: 1rem;
       text-align: center;
       padding: 2rem 0 1rem;
+      animation: fadeInUp 1.4s cubic-bezier(0.4,0,0.2,1) forwards;
     }
-
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0);    }
+    }
     #end-card p {
       font-family: 'Cinzel', serif;
       font-size: clamp(0.8rem, 1.8vw, 1.1rem);
@@ -383,13 +414,12 @@
       letter-spacing: 0.2em;
       font-style: italic;
     }
-
     #end-card .coming-soon {
       font-family: 'Share Tech Mono', monospace;
       font-size: 0.65rem;
       letter-spacing: 0.5em;
       color: var(--gold-dim);
-      animation: pulse-hint 2s ease-in-out infinite;
+      animation: pulse-hint 2.4s ease-in-out infinite;
     }
 
     /* ── FOOTER ── */
@@ -401,21 +431,21 @@
       justify-content: space-between;
       align-items: center;
       border-top: 1px solid rgba(90,66,16,0.3);
-      background: rgba(0,0,0,0.7);
-      backdrop-filter: blur(6px);
+      background: rgba(0,0,0,0.78);
+      backdrop-filter: blur(8px);
       font-size: 0.55rem;
       letter-spacing: 0.25em;
       color: var(--gold-dim);
       z-index: 10;
     }
-
   </style>
 </head>
 <body>
 
-<!-- ════════════════════════════════════════════════════
-     BOOT SCREEN
-════════════════════════════════════════════════════ -->
+<canvas id="particle-canvas"></canvas>
+<button id="sound-toggle">♪ SOUND: OFF</button>
+
+<!-- ════════ BOOT SCREEN ════════ -->
 <div id="boot">
   <div id="boot-frame">
     <div class="boot-frame-b"></div>
@@ -428,21 +458,19 @@
   </div>
 </div>
 
-<!-- ════════════════════════════════════════════════════
-     MAIN PAGE
-════════════════════════════════════════════════════ -->
+<!-- ════════ MAIN PAGE ════════ -->
 <div id="main">
 
-  <!-- Logo -->
+  <!-- Logo — the image already contains the name, so no duplicate text -->
   <div id="logo-wrap">
+    <div class="orbit"></div>
     <div class="orbit"></div>
     <img id="logo-img" src="" alt="The Mnemosyne Trust" />
   </div>
 
-  <!-- Title -->
+  <!-- Subtitle only -->
   <div id="title-block">
-    <div id="title-main">THE MNEMOSYNE TRUST</div>
-    <div id="title-sub">T · M · T — RESEARCH & OPERATIONS COMMAND</div>
+    <div id="title-sub">T · M · T — RESEARCH &amp; OPERATIONS COMMAND</div>
     <div class="divider"></div>
   </div>
 
@@ -457,7 +485,7 @@
     <div id="dialogue-dots"></div>
   </div>
 
-  <!-- End card (shown after all dialogue) -->
+  <!-- End card -->
   <div id="end-card">
     <p>— Something stirs in the dark. —</p>
     <span class="coming-soon">// GAME IN DEVELOPMENT //</span>
@@ -475,16 +503,10 @@
 
 <script>
 /* ============================================================
-   ✏️  EASY EDIT ZONE — Change anything here!
-   ============================================================ */
-
-// Your logo — put your Logo.png in the same folder as index.html
-// If you want to use the embedded version, leave this as-is.
+   ✏️  EASY EDIT ZONE
+============================================================ */
 const LOGO_SRC = "Logo.png";
 
-// Boot screen terminal lines
-// Format: { c: "class", t: "text" }
-// Classes: ok | warn | err | sys | dim | "" (default amber)
 const BOOT_LINES = [
   { c: "dim",  t: "═══════════════════════════════════════════════════════" },
   { c: "sys",  t: "  THE MNEMOSYNE TRUST  //  SECURENET OS v4.7-DELTA" },
@@ -508,49 +530,264 @@ const BOOT_LINES = [
   { c: "sys",  t: "  WELCOME, OPERATIVE." },
 ];
 
-// Dialogue lines shown on the main page
-// Format: { speaker: "NAME", text: "..." }
 const DIALOGUE = [
-  {
-    speaker: "DIRECTOR VOSS",
-    text:    "You've been asleep for a long time, Operative. Don't worry — we remember everything for you. That's rather the point."
-  },
-  {
-    speaker: "UNKNOWN SIGNAL",
-    text:    "They call themselves the Mnemosyne Trust. Philanthropists. Researchers. Angels, even — if you believe the sigil. Don't believe the sigil."
-  },
-  {
-    speaker: "DIRECTOR VOSS",
-    text:    "Memory is the only currency that matters. Gold rusts. Empires crumble. But a perfectly preserved memory? That lasts forever. We intend to collect them all."
-  },
-  {
-    speaker: "ARCHIVIST LENA",
-    text:    "Field Log — Day 47. The subjects don't remember being recruited. That's by design. The Trust says it's merciful. I'm starting to wonder who benefits from their mercy."
-  },
-  {
-    speaker: "UNKNOWN SIGNAL",
-    text:    "If you're reading this, they've already found you. The question isn't whether to run. The question is — do you still remember why you should?"
-  },
-  {
-    speaker: "DIRECTOR VOSS",
-    text:    "Welcome to the Trust, Operative. Your past belongs to us now. Your future, however — that's still negotiable."
-  },
+  { speaker: "DIRECTOR VOSS",  text: "You've been asleep for a long time, Operative. Don't worry — we remember everything for you. That's rather the point." },
+  { speaker: "UNKNOWN SIGNAL", text: "They call themselves the Mnemosyne Trust. Philanthropists. Researchers. Angels, even — if you believe the sigil. Don't believe the sigil." },
+  { speaker: "DIRECTOR VOSS",  text: "Memory is the only currency that matters. Gold rusts. Empires crumble. But a perfectly preserved memory? That lasts forever. We intend to collect them all." },
+  { speaker: "ARCHIVIST LENA", text: "Field Log — Day 47. The subjects don't remember being recruited. That's by design. The Trust says it's merciful. I'm starting to wonder who benefits from their mercy." },
+  { speaker: "UNKNOWN SIGNAL", text: "If you're reading this, they've already found you. The question isn't whether to run. The question is — do you still remember why you should?" },
+  { speaker: "DIRECTOR VOSS",  text: "Welcome to the Trust, Operative. Your past belongs to us now. Your future, however — that's still negotiable." },
 ];
 
-// Countdown target date (YYYY-MM-DD) — shown in the footer
-// Set to "" to hide it.
-const LAUNCH_DATE = ""; // e.g. "2026-12-31"
-
+const LAUNCH_DATE = "";
 /* ============================================================
    END OF EASY EDIT ZONE
-   ============================================================ */
+============================================================ */
 
 
-// ── Boot Logic ─────────────────────────────────────────────
-const bootEl    = document.getElementById("boot");
-const outputEl  = document.getElementById("boot-output");
-const barEl     = document.getElementById("boot-bar");
-const pctEl     = document.getElementById("boot-pct");
+/* ══════════════════════════════════════════════════════════
+   AUDIO SYSTEM — Web Audio API
+══════════════════════════════════════════════════════════ */
+let audioCtx    = null;
+let masterGain  = null;
+let ambientOscs = null;
+let soundEnabled = false;
+
+function initAudio() {
+  if (audioCtx) return;
+  audioCtx   = new (window.AudioContext || window.webkitAudioContext)();
+  masterGain = audioCtx.createGain();
+  masterGain.gain.value = 0.45;
+  masterGain.connect(audioCtx.destination);
+}
+
+document.getElementById('sound-toggle').addEventListener('click', () => {
+  soundEnabled = !soundEnabled;
+  const btn = document.getElementById('sound-toggle');
+  btn.textContent = soundEnabled ? '♪ SOUND: ON' : '♪ SOUND: OFF';
+  btn.classList.toggle('on', soundEnabled);
+  if (soundEnabled) { initAudio(); startAmbient(); }
+  else               { stopAmbient(); }
+});
+
+/* — Ambient drone — */
+function startAmbient() {
+  if (!audioCtx || ambientOscs) return;
+  const o1  = audioCtx.createOscillator();
+  const o2  = audioCtx.createOscillator();
+  const o3  = audioCtx.createOscillator();
+  const g   = audioCtx.createGain();
+  const lp  = audioCtx.createBiquadFilter();
+  o1.frequency.value = 55;    o1.type = 'sine';
+  o2.frequency.value = 57.8;  o2.type = 'sine';
+  o3.frequency.value = 110;   o3.type = 'sine';
+  lp.type = 'lowpass'; lp.frequency.value = 300;
+  g.gain.setValueAtTime(0, audioCtx.currentTime);
+  g.gain.linearRampToValueAtTime(0.07, audioCtx.currentTime + 2.5);
+  [o1, o2, o3].forEach(o => { o.connect(lp); o.start(); });
+  lp.connect(g); g.connect(masterGain);
+  ambientOscs = { o1, o2, o3, g };
+}
+
+function stopAmbient() {
+  if (!ambientOscs) return;
+  ambientOscs.g.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.6);
+  setTimeout(() => {
+    try { ambientOscs.o1.stop(); ambientOscs.o2.stop(); ambientOscs.o3.stop(); } catch(e) {}
+    ambientOscs = null;
+  }, 700);
+}
+
+/* — Tone helpers — */
+function tone(freq, dur, vol, type = 'square', when = 0) {
+  if (!soundEnabled || !audioCtx) return;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  const t = audioCtx.currentTime + when;
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(masterGain);
+  o.start(t); o.stop(t + dur + 0.01);
+}
+
+function noiseClick(vol = 0.06) {
+  if (!soundEnabled || !audioCtx) return;
+  const len = audioCtx.sampleRate * 0.025;
+  const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+  const d   = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random()*2-1) * Math.exp(-i/(len*0.25));
+  const src = audioCtx.createBufferSource();
+  const g   = audioCtx.createGain();
+  g.gain.value = vol;
+  src.buffer = buf;
+  src.connect(g); g.connect(masterGain);
+  src.start();
+}
+
+/* — Specific sound events — */
+function playTick()       { if (Math.random() < 0.35) noiseClick(0.03); }
+function playBootLine(c)  {
+  if (c === 'ok')   { tone(660, 0.04, 0.07, 'square'); }
+  else if (c==='err') { tone(180, 0.18, 0.12, 'sawtooth'); tone(220, 0.12, 0.08, 'square', 0.05); }
+  else if (c==='warn'){ tone(380, 0.09, 0.09, 'square'); }
+  else if (c==='sys') { tone(880, 0.06, 0.06, 'sine'); }
+  else                { tone(280, 0.02, 0.03, 'square'); }
+}
+function playClick() {
+  noiseClick(0.08);
+  tone(300, 0.06, 0.07, 'sine');
+  tone(500, 0.04, 0.04, 'sine', 0.04);
+}
+function playTransition() {
+  if (!soundEnabled || !audioCtx) return;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(60,  audioCtx.currentTime);
+  o.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 1.0);
+  g.gain.setValueAtTime(0.12, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 1.0);
+  o.connect(g); g.connect(masterGain);
+  o.start(); o.stop(audioCtx.currentTime + 1.05);
+}
+
+
+/* ══════════════════════════════════════════════════════════
+   PARTICLE SYSTEM
+══════════════════════════════════════════════════════════ */
+const cvs  = document.getElementById('particle-canvas');
+const pctx = cvs.getContext('2d');
+let   particles = [];
+let   mX = window.innerWidth / 2, mY = window.innerHeight / 2;
+
+function resizeCvs() {
+  cvs.width  = window.innerWidth;
+  cvs.height = window.innerHeight;
+}
+window.addEventListener('resize', () => { resizeCvs(); spawnParticles(90); });
+document.addEventListener('mousemove', e => { mX = e.clientX; mY = e.clientY; });
+
+class Particle {
+  constructor(scatter) {
+    this.scatter = scatter; // true = spawn randomly across screen
+    this.respawn();
+    if (scatter) {
+      this.life = Math.random() * this.maxLife;
+    }
+  }
+
+  respawn() {
+    // Particles drift up from lower half
+    this.x  = Math.random() * cvs.width;
+    this.y  = this.scatter ? Math.random() * cvs.height : cvs.height * (0.5 + Math.random() * 0.6);
+    this.vx = (Math.random() - 0.5) * 0.35;
+    this.vy = -(Math.random() * 0.5 + 0.08);
+    this.size      = Math.random() * 1.8 + 0.25;
+    this.baseSize  = this.size;
+    this.life      = 0;
+    this.maxLife   = Math.random() * 340 + 160;
+    this.type      = Math.random() < 0.12 ? 'star' : 'dust';
+    this.angle     = Math.random() * Math.PI * 2;
+    this.spin      = (Math.random() - 0.5) * 0.025;
+    this.hueShift  = (Math.random() - 0.5) * 18;
+    this.targetOp  = Math.random() * 0.55 + 0.08;
+    this.opacity   = 0;
+  }
+
+  update() {
+    this.life++;
+    this.angle += this.spin;
+
+    // Gentle mouse repulsion / attraction based on distance
+    const dx   = mX - this.x, dy = mY - this.y;
+    const dist = Math.sqrt(dx*dx + dy*dy) || 1;
+    if (dist < 120) {
+      this.vx -= (dx / dist) * 0.007;
+      this.vy -= (dy / dist) * 0.007;
+    } else if (dist < 260) {
+      this.vx += (dx / dist) * 0.003;
+      this.vy += (dy / dist) * 0.003;
+    }
+
+    this.vx *= 0.992;
+    this.vy  = this.vy * 0.994 - 0.001;
+    this.x  += this.vx;
+    this.y  += this.vy;
+
+    // Opacity envelope
+    const r = this.life / this.maxLife;
+    if      (r < 0.12) this.opacity = (r / 0.12) * this.targetOp;
+    else if (r > 0.80) this.opacity = ((1 - r) / 0.20) * this.targetOp;
+    else               this.opacity = this.targetOp;
+
+    if (this.type === 'star') {
+      this.size = this.baseSize * (0.75 + Math.sin(this.life * 0.12) * 0.45);
+    }
+
+    if (this.life >= this.maxLife || this.y < -30 ||
+        this.x < -30 || this.x > cvs.width + 30) {
+      this.respawn();
+    }
+  }
+
+  draw() {
+    const r = Math.round(201 + this.hueShift * 1.5);
+    const g = Math.round(168 + this.hueShift * 0.8);
+    const b = Math.round(76  - this.hueShift * 0.5);
+    const col = `rgba(${r},${g},${b},${this.opacity})`;
+
+    pctx.save();
+    pctx.translate(this.x, this.y);
+
+    if (this.type === 'star') {
+      pctx.rotate(this.angle);
+      pctx.fillStyle = col;
+      pctx.shadowColor = `rgba(${r},${g},${b},${this.opacity * 0.7})`;
+      pctx.shadowBlur  = 8;
+      const s = this.size * 2;
+      pctx.beginPath();
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2;
+        const q = a + Math.PI / 4;
+        i === 0
+          ? pctx.moveTo(Math.cos(a)*s, Math.sin(a)*s)
+          : pctx.lineTo(Math.cos(a)*s, Math.sin(a)*s);
+        pctx.lineTo(Math.cos(q)*s*0.28, Math.sin(q)*s*0.28);
+      }
+      pctx.closePath();
+      pctx.fill();
+    } else {
+      pctx.fillStyle = col;
+      pctx.shadowColor = `rgba(${r},${g},${b},${this.opacity * 0.55})`;
+      pctx.shadowBlur  = this.size * 4;
+      pctx.beginPath();
+      pctx.arc(0, 0, this.size, 0, Math.PI * 2);
+      pctx.fill();
+    }
+
+    pctx.restore();
+  }
+}
+
+function spawnParticles(n = 90) {
+  particles = Array.from({ length: n }, (_, i) => new Particle(true));
+}
+
+function animParticles() {
+  pctx.clearRect(0, 0, cvs.width, cvs.height);
+  particles.forEach(p => { p.update(); p.draw(); });
+  requestAnimationFrame(animParticles);
+}
+
+
+/* ══════════════════════════════════════════════════════════
+   BOOT LOGIC
+══════════════════════════════════════════════════════════ */
+const bootEl   = document.getElementById("boot");
+const outputEl = document.getElementById("boot-output");
+const barEl    = document.getElementById("boot-bar");
+const pctEl    = document.getElementById("boot-pct");
 
 let bLine = 0, bChar = 0, bSpan = null;
 
@@ -562,7 +799,7 @@ function setProgress(p) {
 function bootNext() {
   if (bLine >= BOOT_LINES.length) {
     setProgress(100);
-    setTimeout(bootDone, 500);
+    setTimeout(bootDone, 600);
     return;
   }
   const { c, t } = BOOT_LINES[bLine];
@@ -570,62 +807,62 @@ function bootNext() {
   if (c) bSpan.className = "b-" + c;
   outputEl.appendChild(bSpan);
 
-  // Add blinking cursor span (we'll remove it each iteration)
-  const curSpan = document.createElement("span");
-  curSpan.className = "bcursor";
-  outputEl.appendChild(curSpan);
+  const cur = document.createElement("span");
+  cur.className = "bcursor";
+  outputEl.appendChild(cur);
 
   bChar = 0;
-  setProgress((bLine / BOOT_LINES.length) * 100);
-
-  typeBootChar(t, c, curSpan);
+  setProgress((bLine / BOOT_LINES.length) * 94);
+  playBootLine(c);
+  typeBootChar(t, c, cur);
 }
 
 function typeBootChar(t, c, cur) {
   if (bChar <= t.length) {
     bSpan.textContent = t.slice(0, bChar);
     bChar++;
-    const delay = c === "dim" ? 3 : (c === "sys" ? 20 : 12);
+    if (bChar % 3 === 0) playTick();
+    const delay = c === "dim" ? 2 : (c === "sys" ? 17 : 9);
     outputEl.scrollTop = outputEl.scrollHeight;
     setTimeout(() => typeBootChar(t, c, cur), delay);
   } else {
     cur.remove();
     bLine++;
-    const pause = (t === "" || c === "sys" || c === "err") ? 100 : 25;
+    const pause = (t === "" || c === "sys" || c === "err") ? 80 : 18;
     setTimeout(bootNext, pause);
   }
 }
 
 function bootDone() {
-  // Set logo src BEFORE showing main site
   document.getElementById("logo-img").src = LOGO_SRC;
+  playTransition();
   bootEl.classList.add("hide");
   setTimeout(() => {
     bootEl.style.display = "none";
     document.getElementById("main").classList.add("show");
     buildDots();
     startDialogue();
-  }, 900);
+  }, 1300);
 }
 
 bootNext();
 
-// ── Dialogue Logic ──────────────────────────────────────────
-let dIdx = -1;      // current dialogue index
-let typing = false; // true while text is being typed
-let dFull  = "";    // full text of current line
-let dTimer = null;
 
-const speakerEl  = document.getElementById("speaker");
-const textEl     = document.getElementById("dialogue-text");
-const hintEl     = document.getElementById("continue-hint");
-const dotsEl     = document.getElementById("dialogue-dots");
-const boxEl      = document.getElementById("dialogue-box");
-const endCard    = document.getElementById("end-card");
+/* ══════════════════════════════════════════════════════════
+   DIALOGUE LOGIC
+══════════════════════════════════════════════════════════ */
+let dIdx = -1, typing = false, dFull = "", dTimer = null;
+
+const speakerEl = document.getElementById("speaker");
+const textEl    = document.getElementById("dialogue-text");
+const hintEl    = document.getElementById("continue-hint");
+const dotsEl    = document.getElementById("dialogue-dots");
+const boxEl     = document.getElementById("dialogue-box");
+const endCard   = document.getElementById("end-card");
 
 function buildDots() {
   dotsEl.innerHTML = "";
-  DIALOGUE.forEach((_, i) => {
+  DIALOGUE.forEach(() => {
     const d = document.createElement("div");
     d.className = "dot";
     dotsEl.appendChild(d);
@@ -633,24 +870,28 @@ function buildDots() {
 }
 
 function updateDots() {
-  [...dotsEl.children].forEach((d, i) => {
-    d.classList.toggle("active", i <= dIdx);
-  });
+  [...dotsEl.children].forEach((d, i) => d.classList.toggle("active", i <= dIdx));
 }
 
-function startDialogue() {
-  showLine(0);
-}
+function startDialogue() { showLine(0); }
 
 function showLine(idx) {
-  dIdx = idx;
+  dIdx  = idx;
   typing = true;
   hintEl.classList.remove("show");
 
   const line = DIALOGUE[idx];
-  speakerEl.textContent = line.speaker;
+
+  // Smooth speaker fade
+  speakerEl.style.opacity = '0';
+  setTimeout(() => {
+    speakerEl.textContent = line.speaker;
+    speakerEl.style.opacity = '1';
+  }, 220);
+
   dFull = line.text;
   textEl.innerHTML = "";
+  textEl.style.opacity = '1';
   updateDots();
 
   let i = 0;
@@ -658,54 +899,66 @@ function showLine(idx) {
     if (i <= dFull.length) {
       textEl.innerHTML = dFull.slice(0, i) + '<span class="tcursor"></span>';
       i++;
-      dTimer = setTimeout(type, 28);
+      if (i % 4 === 0) playTick();
+      dTimer = setTimeout(type, 25);
     } else {
       textEl.innerHTML = dFull;
       typing = false;
       if (dIdx < DIALOGUE.length - 1) {
         hintEl.classList.add("show");
       } else {
-        // Last line done
         hintEl.classList.remove("show");
         boxEl.style.cursor = "default";
         setTimeout(showEndCard, 1800);
       }
     }
   }
-  type();
+  setTimeout(type, 260);
 }
 
 function advanceDialogue() {
-  // If still typing — skip to full text
   if (typing) {
     clearTimeout(dTimer);
     typing = false;
     textEl.innerHTML = dFull;
-    if (dIdx < DIALOGUE.length - 1) {
-      hintEl.classList.add("show");
-    } else {
-      hintEl.classList.remove("show");
-      boxEl.style.cursor = "default";
-      setTimeout(showEndCard, 1800);
-    }
+    if (dIdx < DIALOGUE.length - 1) hintEl.classList.add("show");
+    else { hintEl.classList.remove("show"); boxEl.style.cursor = "default"; setTimeout(showEndCard, 1800); }
     return;
   }
-  // Advance to next
   if (dIdx < DIALOGUE.length - 1) {
-    showLine(dIdx + 1);
+    playClick();
+    // Smooth text wipe
+    textEl.style.opacity = '0';
+    setTimeout(() => {
+      textEl.style.opacity = '1';
+      showLine(dIdx + 1);
+    }, 240);
   }
 }
 
 function showEndCard() {
-  boxEl.style.display = "none";
-  dotsEl.style.display = "none";
-  endCard.style.display = "flex";
+  boxEl.style.transition  = 'opacity 1s ease';
+  dotsEl.style.transition = 'opacity 1s ease';
+  boxEl.style.opacity  = '0';
+  dotsEl.style.opacity = '0';
+  setTimeout(() => {
+    boxEl.style.display   = "none";
+    dotsEl.style.display  = "none";
+    endCard.style.display = "flex";
+  }, 1000);
 }
 
-// Keyboard support: Space / Enter / Arrow Right to advance
 document.addEventListener("keydown", e => {
   if (["Space", "Enter", "ArrowRight"].includes(e.code)) advanceDialogue();
 });
+
+
+/* ══════════════════════════════════════════════════════════
+   INIT
+══════════════════════════════════════════════════════════ */
+resizeCvs();
+spawnParticles(90);
+animParticles();
 </script>
 </body>
 </html>
