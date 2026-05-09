@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Mnemosyne Trust</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;900&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+  <style>
+
+    /* ============================================================
+       GLOBAL RESET + VARIABLES
+    ============================================================ */
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --gold:        #C9A84C;
+      --gold-bright: #F0D060;
+      --gold-dim:    #5a4210;
+      --black:       #000000;
+      --bg:          #070604;
+      --text:        #d4c49a;
+      --muted:       #7a6a48;
+    }
+
+    html, body {
+      width: 100%; height: 100%;
+      background: var(--black);
+      color: var(--text);
+      font-family: 'Share Tech Mono', monospace;
+      overflow-x: hidden;
+    }
+
+    /* ============================================================
+       BOOT / LOADING SCREEN
+    ============================================================ */
+    #boot {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2rem;
+    }
+
+    /* Animated corner brackets that draw themselves */
+    #boot-frame {
+      position: relative;
+      width: min(600px, 90vw);
+      padding: 2.5rem 2rem 2rem;
+      border: 1px solid #1a1408;
+    }
+
+    #boot-frame::before,
+    #boot-frame::after,
+    .boot-frame-b::before,
+    .boot-frame-b::after {
+      content: '';
+      position: absolute;
+      width: 20px; height: 20px;
+      border-color: var(--gold);
+      border-style: solid;
+    }
+    #boot-frame::before  { top:-1px;    left:-1px;  border-width: 2px 0 0 2px; animation: draw-corner 0.4s ease 0.2s both; }
+    #boot-frame::after   { top:-1px;    right:-1px; border-width: 2px 2px 0 0; animation: draw-corner 0.4s ease 0.35s both; }
+    .boot-frame-b::before{ bottom:-1px; left:-1px;  border-width: 0 0 2px 2px; animation: draw-corner 0.4s ease 0.5s both; }
+    .boot-frame-b::after { bottom:-1px; right:-1px; border-width: 0 2px 2px 0; animation: draw-corner 0.4s ease 0.65s both; }
+
+    @keyframes draw-corner {
+      from { opacity: 0; transform: scale(0.4); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+
+    /* The terminal text area */
+    #boot-output {
+      font-size: clamp(0.6rem, 1.2vw, 0.78rem);
+      line-height: 1.95;
+      color: #b8901a;
+      min-height: 14em;
+      position: relative;
+    }
+
+    /* Scanlines overlay */
+    #boot-output::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent 0px,
+        transparent 3px,
+        rgba(0,0,0,0.18) 3px,
+        rgba(0,0,0,0.18) 4px
+      );
+      pointer-events: none;
+    }
+
+    .b-ok   { color: #7ec850; }
+    .b-warn { color: #d4a020; }
+    .b-err  { color: #c0392b; }
+    .b-sys  { color: var(--gold-bright); }
+    .b-dim  { color: #3a2e10; }
+
+    /* Progress bar */
+    #boot-bar-wrap {
+      width: 100%;
+      height: 2px;
+      background: #1a1408;
+      margin-top: 1.2rem;
+      overflow: hidden;
+    }
+    #boot-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--gold-dim), var(--gold-bright));
+      box-shadow: 0 0 8px var(--gold);
+      transition: width 0.25s ease;
+    }
+
+    /* Bottom status row */
+    #boot-status {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.55rem;
+      letter-spacing: 0.3em;
+      color: var(--gold-dim);
+      margin-top: 0.5rem;
+    }
+
+    /* Blinking cursor */
+    .bcursor {
+      display: inline-block;
+      width: 7px; height: 0.85em;
+      background: #b8901a;
+      vertical-align: middle;
+      animation: blink 0.75s step-end infinite;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+    /* Fade-out transition */
+    #boot.hide {
+      animation: bootOut 0.9s ease forwards;
+    }
+    @keyframes bootOut {
+      0%   { opacity: 1; }
+      100% { opacity: 0; pointer-events: none; }
+    }
+
+    /* ============================================================
+       MAIN PAGE
+    ============================================================ */
+    #main {
+      opacity: 0;
+      transition: opacity 1.2s ease;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      padding: 4rem 2rem 6rem;
+      gap: 0;
+    }
+
+    #main.show { opacity: 1; }
+
+    /* Subtle radial glow behind logo */
+    #main::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(
+        ellipse 55% 45% at 50% 42%,
+        rgba(201,168,76,0.055) 0%,
+        transparent 70%
+      );
+      pointer-events: none;
+    }
+
+    /* Fine grid */
+    #main::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(201,168,76,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(201,168,76,0.03) 1px, transparent 1px);
+      background-size: 60px 60px;
+      mask-image: radial-gradient(ellipse 70% 70% at 50% 40%, black 10%, transparent 80%);
+      pointer-events: none;
+    }
+
+    /* ── LOGO ── */
+    #logo-wrap {
+      position: relative;
+      width: clamp(200px, 30vw, 360px);
+      margin-bottom: 2.8rem;
+    }
+
+    #logo-wrap img {
+      width: 100%;
+      display: block;
+      filter:
+        drop-shadow(0 0 28px rgba(201,168,76,0.4))
+        drop-shadow(0 0 70px rgba(201,168,76,0.12));
+      animation: float 7s ease-in-out infinite;
+    }
+
+    /* Slow orbit ring */
+    .orbit {
+      position: absolute;
+      inset: -18px;
+      border-radius: 50%;
+      border: 1px solid rgba(201,168,76,0.12);
+      animation: orbit 22s linear infinite;
+    }
+    .orbit::before {
+      content: '';
+      position: absolute;
+      top: -3px; left: 50%; transform: translateX(-50%);
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 8px var(--gold), 0 0 16px var(--gold-dim);
+    }
+
+    @keyframes float {
+      0%,100% { transform: translateY(0); }
+      50%      { transform: translateY(-9px); }
+    }
+    @keyframes orbit { to { transform: rotate(360deg); } }
+
+    /* ── TITLE ── */
+    #title-block {
+      text-align: center;
+      margin-bottom: 3.5rem;
+    }
+
+    #title-main {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(1.5rem, 4vw, 3.2rem);
+      font-weight: 900;
+      color: var(--gold-bright);
+      letter-spacing: 0.18em;
+      line-height: 1.1;
+      text-shadow: 0 0 40px rgba(240,208,96,0.25);
+    }
+
+    #title-sub {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: clamp(0.55rem, 1.2vw, 0.72rem);
+      letter-spacing: 0.55em;
+      color: var(--gold-dim);
+      margin-top: 0.6rem;
+    }
+
+    /* thin gold line */
+    .divider {
+      width: 160px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+      margin: 1.4rem auto;
+      opacity: 0.5;
+    }
+
+    /* ── DIALOGUE BOX ── */
+    #dialogue-wrap {
+      width: min(640px, 92vw);
+      position: relative;
+    }
+
+    /* Corner brackets on dialogue box */
+    #dialogue-wrap::before,
+    #dialogue-wrap::after,
+    #dialogue-wrap .dw-b::before,
+    #dialogue-wrap .dw-b::after {
+      content: '';
+      position: absolute;
+      width: 14px; height: 14px;
+      border-color: var(--gold-dim);
+      border-style: solid;
+    }
+    #dialogue-wrap::before  { top:-1px;    left:-1px;  border-width: 1px 0 0 1px; }
+    #dialogue-wrap::after   { top:-1px;    right:-1px; border-width: 1px 1px 0 0; }
+    #dialogue-wrap .dw-b::before { bottom:-1px; left:-1px;  border-width: 0 0 1px 1px; }
+    #dialogue-wrap .dw-b::after  { bottom:-1px; right:-1px; border-width: 0 1px 1px 0; }
+
+    #dialogue-box {
+      background: rgba(7,6,4,0.85);
+      border: 1px solid rgba(90,66,16,0.5);
+      padding: 1.8rem 2.2rem;
+      backdrop-filter: blur(4px);
+      cursor: pointer;
+      user-select: none;
+      min-height: 7em;
+      position: relative;
+    }
+
+    #speaker {
+      font-family: 'Cinzel', serif;
+      font-size: 0.7rem;
+      letter-spacing: 0.4em;
+      color: var(--gold);
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    #speaker::before {
+      content: '▶';
+      font-size: 0.55rem;
+      color: var(--gold-dim);
+    }
+
+    #dialogue-text {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: clamp(0.7rem, 1.5vw, 0.85rem);
+      line-height: 1.9;
+      color: var(--text);
+      min-height: 4em;
+    }
+
+    #dialogue-text .tcursor {
+      display: inline-block;
+      width: 6px; height: 0.8em;
+      background: var(--gold);
+      vertical-align: middle;
+      animation: blink 0.65s step-end infinite;
+      margin-left: 2px;
+    }
+
+    /* "tap to continue" hint */
+    #continue-hint {
+      position: absolute;
+      bottom: 0.9rem; right: 1.2rem;
+      font-size: 0.55rem;
+      letter-spacing: 0.3em;
+      color: var(--gold-dim);
+      opacity: 0;
+      animation: pulse-hint 1.5s ease-in-out infinite;
+      transition: opacity 0.4s;
+    }
+    #continue-hint.show { opacity: 1; }
+    @keyframes pulse-hint { 0%,100%{opacity:0.4} 50%{opacity:1} }
+
+    /* Progress dots */
+    #dialogue-dots {
+      display: flex;
+      justify-content: center;
+      gap: 0.5rem;
+      margin-top: 1rem;
+    }
+
+    .dot {
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      border: 1px solid var(--gold-dim);
+      transition: background 0.3s, border-color 0.3s;
+    }
+    .dot.active {
+      background: var(--gold);
+      border-color: var(--gold);
+      box-shadow: 0 0 6px var(--gold);
+    }
+
+    /* End card — shown after last dialogue */
+    #end-card {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+      text-align: center;
+      padding: 2rem 0 1rem;
+    }
+
+    #end-card p {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(0.8rem, 1.8vw, 1.1rem);
+      color: var(--muted);
+      letter-spacing: 0.2em;
+      font-style: italic;
+    }
+
+    #end-card .coming-soon {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 0.5em;
+      color: var(--gold-dim);
+      animation: pulse-hint 2s ease-in-out infinite;
+    }
+
+    /* ── FOOTER ── */
+    #footer {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      padding: 0.7rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid rgba(90,66,16,0.3);
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(6px);
+      font-size: 0.55rem;
+      letter-spacing: 0.25em;
+      color: var(--gold-dim);
+      z-index: 10;
+    }
+
+  </style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════════════
+     BOOT SCREEN
+════════════════════════════════════════════════════ -->
+<div id="boot">
+  <div id="boot-frame">
+    <div class="boot-frame-b"></div>
+    <div id="boot-output"></div>
+    <div id="boot-bar-wrap"><div id="boot-bar"></div></div>
+    <div id="boot-status">
+      <span>TMT // SECURENET OS v4.7</span>
+      <span id="boot-pct">0%</span>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════
+     MAIN PAGE
+════════════════════════════════════════════════════ -->
+<div id="main">
+
+  <!-- Logo -->
+  <div id="logo-wrap">
+    <div class="orbit"></div>
+    <img id="logo-img" src="" alt="The Mnemosyne Trust" />
+  </div>
+
+  <!-- Title -->
+  <div id="title-block">
+    <div id="title-main">THE MNEMOSYNE TRUST</div>
+    <div id="title-sub">T · M · T — RESEARCH & OPERATIONS COMMAND</div>
+    <div class="divider"></div>
+  </div>
+
+  <!-- Dialogue -->
+  <div id="dialogue-wrap">
+    <div class="dw-b"></div>
+    <div id="dialogue-box" onclick="advanceDialogue()">
+      <div id="speaker">LOADING...</div>
+      <div id="dialogue-text"></div>
+      <span id="continue-hint">[ CLICK TO CONTINUE ]</span>
+    </div>
+    <div id="dialogue-dots"></div>
+  </div>
+
+  <!-- End card (shown after all dialogue) -->
+  <div id="end-card">
+    <p>— Something stirs in the dark. —</p>
+    <span class="coming-soon">// GAME IN DEVELOPMENT //</span>
+  </div>
+
+</div>
+
+<!-- Footer -->
+<div id="footer">
+  <span>THE MNEMOSYNE TRUST</span>
+  <span>CLASSIFIED — INTERNAL USE ONLY</span>
+  <span>© TMT RESEARCH DIVISION</span>
+</div>
+
+
+<script>
+/* ============================================================
+   ✏️  EASY EDIT ZONE — Change anything here!
+   ============================================================ */
+
+// Your logo — put your Logo.png in the same folder as index.html
+// If you want to use the embedded version, leave this as-is.
+const LOGO_SRC = "Logo.png";
+
+// Boot screen terminal lines
+// Format: { c: "class", t: "text" }
+// Classes: ok | warn | err | sys | dim | "" (default amber)
+const BOOT_LINES = [
+  { c: "dim",  t: "═══════════════════════════════════════════════════════" },
+  { c: "sys",  t: "  THE MNEMOSYNE TRUST  //  SECURENET OS v4.7-DELTA" },
+  { c: "dim",  t: "═══════════════════════════════════════════════════════" },
+  { c: "",     t: "" },
+  { c: "",     t: "SYSTEM BOOT SEQUENCE INITIATED..." },
+  { c: "ok",   t: "  [  OK  ]  Core systems .............. ONLINE" },
+  { c: "ok",   t: "  [  OK  ]  Memory banks .............. 512TB VERIFIED" },
+  { c: "ok",   t: "  [  OK  ]  Encryption layer .......... AES-4096 ACTIVE" },
+  { c: "ok",   t: "  [  OK  ]  Neural link ............... SYNCHRONIZED" },
+  { c: "warn", t: "  [  !!  ]  Anomaly in Sector-7 ........ FLAGGED / LOGGED" },
+  { c: "ok",   t: "  [  OK  ]  Anomaly contained .......... MONITORING" },
+  { c: "",     t: "" },
+  { c: "",     t: "AUTHENTICATING OPERATOR..." },
+  { c: "ok",   t: "  [  OK  ]  Clearance level ........... DELTA-7 GRANTED" },
+  { c: "ok",   t: "  [  OK  ]  Location verified .......... NODE-ALPHA SECURE" },
+  { c: "",     t: "" },
+  { c: "err",  t: "  WARNING: ALL DATA HEREIN IS CLASSIFIED — EYES ONLY" },
+  { c: "",     t: "" },
+  { c: "sys",  t: "  DECRYPTING DOSSIER... DONE" },
+  { c: "sys",  t: "  WELCOME, OPERATIVE." },
+];
+
+// Dialogue lines shown on the main page
+// Format: { speaker: "NAME", text: "..." }
+const DIALOGUE = [
+  {
+    speaker: "DIRECTOR VOSS",
+    text:    "You've been asleep for a long time, Operative. Don't worry — we remember everything for you. That's rather the point."
+  },
+  {
+    speaker: "UNKNOWN SIGNAL",
+    text:    "They call themselves the Mnemosyne Trust. Philanthropists. Researchers. Angels, even — if you believe the sigil. Don't believe the sigil."
+  },
+  {
+    speaker: "DIRECTOR VOSS",
+    text:    "Memory is the only currency that matters. Gold rusts. Empires crumble. But a perfectly preserved memory? That lasts forever. We intend to collect them all."
+  },
+  {
+    speaker: "ARCHIVIST LENA",
+    text:    "Field Log — Day 47. The subjects don't remember being recruited. That's by design. The Trust says it's merciful. I'm starting to wonder who benefits from their mercy."
+  },
+  {
+    speaker: "UNKNOWN SIGNAL",
+    text:    "If you're reading this, they've already found you. The question isn't whether to run. The question is — do you still remember why you should?"
+  },
+  {
+    speaker: "DIRECTOR VOSS",
+    text:    "Welcome to the Trust, Operative. Your past belongs to us now. Your future, however — that's still negotiable."
+  },
+];
+
+// Countdown target date (YYYY-MM-DD) — shown in the footer
+// Set to "" to hide it.
+const LAUNCH_DATE = ""; // e.g. "2026-12-31"
+
+/* ============================================================
+   END OF EASY EDIT ZONE
+   ============================================================ */
+
+
+// ── Boot Logic ─────────────────────────────────────────────
+const bootEl    = document.getElementById("boot");
+const outputEl  = document.getElementById("boot-output");
+const barEl     = document.getElementById("boot-bar");
+const pctEl     = document.getElementById("boot-pct");
+
+let bLine = 0, bChar = 0, bSpan = null;
+
+function setProgress(p) {
+  barEl.style.width = p + "%";
+  pctEl.textContent = Math.round(p) + "%";
+}
+
+function bootNext() {
+  if (bLine >= BOOT_LINES.length) {
+    setProgress(100);
+    setTimeout(bootDone, 500);
+    return;
+  }
+  const { c, t } = BOOT_LINES[bLine];
+  bSpan = document.createElement("div");
+  if (c) bSpan.className = "b-" + c;
+  outputEl.appendChild(bSpan);
+
+  // Add blinking cursor span (we'll remove it each iteration)
+  const curSpan = document.createElement("span");
+  curSpan.className = "bcursor";
+  outputEl.appendChild(curSpan);
+
+  bChar = 0;
+  setProgress((bLine / BOOT_LINES.length) * 100);
+
+  typeBootChar(t, c, curSpan);
+}
+
+function typeBootChar(t, c, cur) {
+  if (bChar <= t.length) {
+    bSpan.textContent = t.slice(0, bChar);
+    bChar++;
+    const delay = c === "dim" ? 3 : (c === "sys" ? 20 : 12);
+    outputEl.scrollTop = outputEl.scrollHeight;
+    setTimeout(() => typeBootChar(t, c, cur), delay);
+  } else {
+    cur.remove();
+    bLine++;
+    const pause = (t === "" || c === "sys" || c === "err") ? 100 : 25;
+    setTimeout(bootNext, pause);
+  }
+}
+
+function bootDone() {
+  // Set logo src BEFORE showing main site
+  document.getElementById("logo-img").src = LOGO_SRC;
+  bootEl.classList.add("hide");
+  setTimeout(() => {
+    bootEl.style.display = "none";
+    document.getElementById("main").classList.add("show");
+    buildDots();
+    startDialogue();
+  }, 900);
+}
+
+bootNext();
+
+// ── Dialogue Logic ──────────────────────────────────────────
+let dIdx = -1;      // current dialogue index
+let typing = false; // true while text is being typed
+let dFull  = "";    // full text of current line
+let dTimer = null;
+
+const speakerEl  = document.getElementById("speaker");
+const textEl     = document.getElementById("dialogue-text");
+const hintEl     = document.getElementById("continue-hint");
+const dotsEl     = document.getElementById("dialogue-dots");
+const boxEl      = document.getElementById("dialogue-box");
+const endCard    = document.getElementById("end-card");
+
+function buildDots() {
+  dotsEl.innerHTML = "";
+  DIALOGUE.forEach((_, i) => {
+    const d = document.createElement("div");
+    d.className = "dot";
+    dotsEl.appendChild(d);
+  });
+}
+
+function updateDots() {
+  [...dotsEl.children].forEach((d, i) => {
+    d.classList.toggle("active", i <= dIdx);
+  });
+}
+
+function startDialogue() {
+  showLine(0);
+}
+
+function showLine(idx) {
+  dIdx = idx;
+  typing = true;
+  hintEl.classList.remove("show");
+
+  const line = DIALOGUE[idx];
+  speakerEl.textContent = line.speaker;
+  dFull = line.text;
+  textEl.innerHTML = "";
+  updateDots();
+
+  let i = 0;
+  function type() {
+    if (i <= dFull.length) {
+      textEl.innerHTML = dFull.slice(0, i) + '<span class="tcursor"></span>';
+      i++;
+      dTimer = setTimeout(type, 28);
+    } else {
+      textEl.innerHTML = dFull;
+      typing = false;
+      if (dIdx < DIALOGUE.length - 1) {
+        hintEl.classList.add("show");
+      } else {
+        // Last line done
+        hintEl.classList.remove("show");
+        boxEl.style.cursor = "default";
+        setTimeout(showEndCard, 1800);
+      }
+    }
+  }
+  type();
+}
+
+function advanceDialogue() {
+  // If still typing — skip to full text
+  if (typing) {
+    clearTimeout(dTimer);
+    typing = false;
+    textEl.innerHTML = dFull;
+    if (dIdx < DIALOGUE.length - 1) {
+      hintEl.classList.add("show");
+    } else {
+      hintEl.classList.remove("show");
+      boxEl.style.cursor = "default";
+      setTimeout(showEndCard, 1800);
+    }
+    return;
+  }
+  // Advance to next
+  if (dIdx < DIALOGUE.length - 1) {
+    showLine(dIdx + 1);
+  }
+}
+
+function showEndCard() {
+  boxEl.style.display = "none";
+  dotsEl.style.display = "none";
+  endCard.style.display = "flex";
+}
+
+// Keyboard support: Space / Enter / Arrow Right to advance
+document.addEventListener("keydown", e => {
+  if (["Space", "Enter", "ArrowRight"].includes(e.code)) advanceDialogue();
+});
+</script>
+</body>
+</html>
